@@ -217,13 +217,21 @@ def encode(data):
 
 
 def main():
-    names = sorted(name for name in os.listdir("/input")
+    # Directory contract (kit RULES.txt): the grading container mounts
+    # /input and /output and sets MAKEFUN_INPUT_DIR / MAKEFUN_OUTPUT_DIR
+    # to those paths, but grade-local outside a container (--driver
+    # process) hands real directories only via those env vars, so read
+    # each variable once and fall back to /input or /output where unset;
+    # hardcoding /input scores 0 on the process driver.
+    in_dir = os.environ.get("MAKEFUN_INPUT_DIR") or "/input"
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+    names = sorted(name for name in os.listdir(in_dir)
                    if name.endswith(".in"))
     name = names[0]
-    with open("/input/" + name, "rb") as f:
+    with open(in_dir + "/" + name, "rb") as f:
         data = f.read().rstrip(b"\r\n")
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/" + name[:-3] + ".out", "wb") as f:
+    os.makedirs(out_dir, exist_ok=True)
+    with open(out_dir + "/" + name[:-3] + ".out", "wb") as f:
         f.write(encode(data) + b"\n")
 
 
